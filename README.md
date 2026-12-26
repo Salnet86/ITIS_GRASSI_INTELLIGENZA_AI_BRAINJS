@@ -3,7 +3,7 @@
 🧠 Sistemi di Intelligenza Artificiale – Brain.js e JavaScript
 Istituto Tecnico Industriale ITIS Grassi
 anno 2017 - 2018 post diploma 
-Indirizzo: IFT – Informatica e Telecomunicazioni
+Indirizzo: IFTS – Informatica e Telecomunicazioni
 Materia: Tecniche di Progettazione e Applicazioni Informatiche 4.0
 Progetto: Sistemi di Intelligenza Artificiale
 Modulo universitario: Università degli Studi di Torino – eCampus
