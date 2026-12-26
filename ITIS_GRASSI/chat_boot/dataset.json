@@ -1,0 +1,9 @@
+[
+  { "input": "ciao", "output": "ciao, come stai?" },
+  { "input": "come ti chiami", "output": "sono una chat ai" },
+  { "input": "buon giorno", "output": "buon giorno " },
+  { "input": "come stai", "output": "sto bene grazie" },
+  { "input": "mi lascia in contatto ", "output": "certo ok" },
+{ "input": "contatto", "output": "certo" },
+{ "input": "esperienza lavorativa ", "output": "eccole www.linketint.it" }
+]

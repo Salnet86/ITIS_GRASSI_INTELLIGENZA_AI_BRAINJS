@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <title>Minerva AI</title>
+
+  <!-- Brain.js -->
+  <script src="https://unpkg.com/brain.js"></script>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #00ff99, #0066ff);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+
+    .box {
+      width: 360px;
+      background: #0b1220;
+      padding: 15px;
+      border-radius: 15px;
+      box-shadow: 0 15px 30px rgba(0,0,0,0.4);
+      color: #eaffea;
+    }
+
+    h2 {
+      text-align: center;
+      color: #00ff99;
+      margin-bottom: 10px;
+      letter-spacing: 2px;
+    }
+
+    #chat {
+      height: 220px;
+      background: #020617;
+      border-radius: 10px;
+      padding: 10px;
+      overflow-y: auto;
+      margin-bottom: 10px;
+      font-size: 14px;
+    }
+
+    .user {
+      text-align: right;
+      color: #020617;
+      background: #00ff99;
+      padding: 6px 10px;
+      border-radius: 12px 12px 0 12px;
+      margin: 6px 0;
+      display: inline-block;
+      max-width: 80%;
+      float: right;
+      clear: both;
+    }
+
+    .bot {
+      text-align: left;
+      background: #0066ff;
+      color: white;
+      padding: 6px 10px;
+      border-radius: 12px 12px 12px 0;
+      margin: 6px 0;
+      display: inline-block;
+      max-width: 80%;
+      float: left;
+      clear: both;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      outline: none;
+      font-size: 14px;
+      background: #020617;
+      color: #00ff99;
+    }
+
+    input::placeholder {
+      color: #6cffc7;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="box">
+  <h2>MINERVA</h2>
+  <div id="chat"></div>
+  <input id="input" placeholder="Parla con Minerva...">
+</div>
+
+<script>
+  const net = new brain.recurrent.LSTM();
+  let pronto = false;
+
+  fetch("dataset.json")
+    .then(r => r.json())
+    .then(data => {
+      net.train(data, { iterations: 200 });
+      pronto = true;
+      console.log("Minerva pronta");
+    });
+
+  const input = document.getElementById("input");
+  const chat = document.getElementById("chat");
+
+  input.addEventListener("keydown", e => {
+    if (e.key === "Enter") invia();
+  });
+
+  function invia() {
+    const testo = input.value.trim();
+    if (!testo) return;
+
+    chat.innerHTML += `<div class="user">${testo}</div>`;
+    input.value = "";
+
+    let risposta = pronto
+      ? net.run(testo.toLowerCase())
+      : "Minerva sta imparando...";
+
+    if (!risposta) risposta = "Non ho ancora una risposta.";
+
+    chat.innerHTML += `<div class="bot">${risposta}</div>`;
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  window.getBotReply = function(testo) {
+    if (!pronto) return "Minerva sta imparando...";
+    return net.run(testo.toLowerCase()) || "Non ho ancora una risposta.";
+  };
+</script>
+
+</body>
+</html>

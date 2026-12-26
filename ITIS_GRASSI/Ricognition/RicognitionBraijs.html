@@ -1,0 +1,580 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assistente vocale AI</title>
+
+<script src="https://cdn.jsdelivr.net/npm/brain.js"></script>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #101827;
+    color: white;
+    margin: 0;
+    padding: 20px;
+}
+
+.container {
+    max-width: 850px;
+    margin: auto;
+}
+
+.card {
+    background: #1e293b;
+    padding: 20px;
+    border-radius: 15px;
+    margin-bottom: 20px;
+}
+
+h1, h2 {
+    color: #38bdf8;
+}
+
+button {
+    background: #0284c7;
+    color: white;
+    border: 0;
+    padding: 12px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    margin: 5px;
+}
+
+button:hover {
+    background: #0369a1;
+}
+
+input, select {
+    padding: 12px;
+    border-radius: 8px;
+    border: 0;
+    margin: 5px;
+    max-width: 100%;
+}
+
+#risultato {
+    font-size: 22px;
+    color: #4ade80;
+    margin-top: 15px;
+}
+
+#microfono {
+    font-size: 45px;
+    text-align: center;
+}
+
+#grafico {
+    height: 300px;
+}
+
+.log {
+    background: #0f172a;
+    padding: 12px;
+    border-radius: 8px;
+    min-height: 60px;
+    overflow-wrap: anywhere;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🧠 Assistente vocale AI</h1>
+<p>Brain.js + Speech Recognition + Speech Synthesis</p>
+
+<div class="card">
+    <h2>🎙️ Microfono</h2>
+
+    <div id="microfono">🎤</div>
+
+    <button onclick="ascolta()">▶ Inizia ascolto</button>
+    <button onclick="ferma()">⏹ Ferma</button>
+
+    <p>Stato: <span id="stato">Pronto</span></p>
+
+    <h3>Testo riconosciuto:</h3>
+    <div class="log" id="testo">In attesa...</div>
+
+    <div id="risultato">Nessun comando</div>
+    <p id="confidence"></p>
+</div>
+
+<div class="card">
+    <h2>📚 Addestramento Brain.js</h2>
+
+    <p>Scrivi una frase e seleziona la categoria.</p>
+
+    <input id="frase" placeholder="Es. ciao come stai">
+
+    <select id="categoria">
+        <option value="saluto">Saluto</option>
+        <option value="accensione">Accensione</option>
+        <option value="spegnimento">Spegnimento</option>
+        <option value="orario">Orario</option>
+        <option value="uscita">Uscita</option>
+    </select>
+
+    <button onclick="aggiungiFrase()">Aggiungi frase</button>
+    <button onclick="addestra()">🧠 Addestra AI</button>
+
+    <p id="training">Rete non ancora addestrata</p>
+</div>
+
+<div class="card">
+    <h2>💬 Risposta AI</h2>
+    <p id="risposta">Aspetto un comando...</p>
+    <button onclick="parlaUltima()">🔊 Ripeti risposta</button>
+</div>
+
+<div class="card">
+    <h2>📊 Statistiche AI</h2>
+    <div id="grafico"></div>
+</div>
+
+<div class="card">
+    <h2>📋 Frasi addestrate</h2>
+    <div id="lista"></div>
+</div>
+
+</div>
+
+<script>
+
+// =================================
+// 1. DATI DI ADDESTRAMENTO
+// =================================
+
+let dati = [
+    ["ciao", "saluto"],
+    ["buongiorno", "saluto"],
+    ["buonasera", "saluto"],
+    ["come stai", "saluto"],
+    ["ciao come va", "saluto"],
+    ["salve", "saluto"],
+
+    ["accendi la luce", "accensione"],
+    ["accendi lampada", "accensione"],
+    ["accendi tutto", "accensione"],
+
+    ["spegni la luce", "spegnimento"],
+    ["spegni lampada", "spegnimento"],
+    ["spegni tutto", "spegnimento"],
+
+    ["che ore sono", "orario"],
+    ["dimmi l ora", "orario"],
+
+    ["arrivederci", "uscita"],
+    ["ciao a presto", "uscita"]
+];
+
+const categorie = [
+    "saluto",
+    "accensione",
+    "spegnimento",
+    "orario",
+    "uscita"
+];
+
+let net = null;
+let ultimaRisposta = "";
+
+let statistiche = {
+    saluto: 0,
+    accensione: 0,
+    spegnimento: 0,
+    orario: 0,
+    uscita: 0
+};
+
+// =================================
+// 2. ELABORAZIONE TESTO
+// =================================
+
+function parole(testo) {
+
+    return testo.toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9 ]/g, " ")
+        .split(/\s+/)
+        .filter(x => x.length > 0);
+
+}
+
+let vocabolario = [];
+
+function preparaVocabolario() {
+
+    vocabolario = [
+        ...new Set(dati.flatMap(d => parole(d[0])))
+    ];
+
+}
+
+function vettore(testo) {
+
+    const tokens = parole(testo);
+
+    let result = {};
+
+    vocabolario.forEach(p => {
+        result[p] = tokens.includes(p) ? 1 : 0;
+    });
+
+    return result;
+
+}
+
+// =================================
+// 3. ADDESTRAMENTO BRAIN.JS
+// =================================
+
+function addestra() {
+
+    preparaVocabolario();
+
+    const training = dati.map(d => {
+
+        let output = {};
+
+        categorie.forEach(c => {
+            output[c] = d[1] === c ? 1 : 0;
+        });
+
+        return {
+            input: vettore(d[0]),
+            output: output
+        };
+
+    });
+
+    net = new brain.NeuralNetwork({
+        hiddenLayers: [16, 8],
+        learningRate: 0.01
+    });
+
+    net.train(training, {
+        iterations: 3000,
+        errorThresh: 0.01,
+        log: false
+    });
+
+    document.getElementById("training").innerText =
+        "AI addestrata! Frasi: " + dati.length;
+
+    mostraLista();
+
+}
+
+// =================================
+// 4. CLASSIFICAZIONE
+// =================================
+
+function riconosci(testo) {
+
+    if (!net) {
+        addestra();
+    }
+
+    const input = vettore(testo);
+
+    // Non riconoscere frasi senza parole note
+    if (!Object.values(input).some(v => v === 1)) {
+        return {
+            categoria: "sconosciuto",
+            confidence: 0
+        };
+    }
+
+    const output = net.run(input);
+
+    const risultati = Object.entries(output)
+        .sort((a,b) => b[1] - a[1]);
+
+    return {
+        categoria: risultati[0][0],
+        confidence: risultati[0][1]
+    };
+
+}
+
+// =================================
+// 5. RISPOSTE AI
+// =================================
+
+function rispostaAI(categoria) {
+
+    const risposte = {
+
+        saluto: [
+            "Ciao! Come posso aiutarti?",
+            "Buongiorno! Piacere di sentirti!",
+            "Ciao! Tutto bene?"
+        ],
+
+        accensione: [
+            "Ho riconosciuto il comando di accensione.",
+            "Comando accensione riconosciuto."
+        ],
+
+        spegnimento: [
+            "Ho riconosciuto il comando di spegnimento.",
+            "Comando spegnimento riconosciuto."
+        ],
+
+        orario: [
+            "Sono le " +
+            new Date().toLocaleTimeString("it-IT", {
+                hour: "2-digit",
+                minute: "2-digit"
+            })
+        ],
+
+        uscita: [
+            "Arrivederci! A presto!"
+        ],
+
+        sconosciuto: [
+            "Non ho capito. Puoi ripetere?"
+        ]
+
+    };
+
+    const lista = risposte[categoria];
+
+    return lista[Math.floor(Math.random() * lista.length)];
+
+}
+
+// =================================
+// 6. SINTESI VOCALE
+// =================================
+
+function parla(testo) {
+
+    if (!("speechSynthesis" in window)) return;
+
+    speechSynthesis.cancel();
+
+    const voce = new SpeechSynthesisUtterance(testo);
+
+    voce.lang = "it-IT";
+    voce.rate = 1;
+    voce.pitch = 1;
+
+    speechSynthesis.speak(voce);
+
+}
+
+// =================================
+// 7. ELABORAZIONE COMANDO
+// =================================
+
+function elabora(testo) {
+
+    document.getElementById("testo").innerText = testo;
+
+    const risultato = riconosci(testo);
+
+    const categoria = risultato.categoria;
+
+    document.getElementById("risultato").innerText =
+        "AI: " + categoria.toUpperCase();
+
+    document.getElementById("confidence").innerText =
+        "Attivazione rete: " +
+        (risultato.confidence * 100).toFixed(1) + "%";
+
+    ultimaRisposta = rispostaAI(categoria);
+
+    document.getElementById("risposta").innerText =
+        ultimaRisposta;
+
+    parla(ultimaRisposta);
+
+    if (statistiche[categoria] !== undefined) {
+        statistiche[categoria]++;
+        aggiornaGrafico();
+    }
+
+}
+
+// =================================
+// 8. SPEECH RECOGNITION
+// =================================
+
+const SpeechRecognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+let recognition = null;
+
+if (SpeechRecognition) {
+
+    recognition = new SpeechRecognition();
+
+    recognition.lang = "it-IT";
+    recognition.continuous = false;
+    recognition.interimResults = true;
+
+    recognition.onstart = () => {
+        document.getElementById("stato").innerText =
+            "Sto ascoltando...";
+    };
+
+    recognition.onresult = (event) => {
+
+        let testo = "";
+
+        for (let i = event.resultIndex;
+             i < event.results.length; i++) {
+
+            testo += event.results[i][0].transcript;
+
+            if (event.results[i].isFinal) {
+                elabora(testo.trim());
+            }
+
+        }
+
+        document.getElementById("testo").innerText = testo;
+
+    };
+
+    recognition.onerror = (event) => {
+        document.getElementById("stato").innerText =
+            "Errore: " + event.error;
+    };
+
+    recognition.onend = () => {
+        document.getElementById("stato").innerText =
+            "Pronto";
+    };
+
+}
+
+// =================================
+// 9. CONTROLLI MICROFONO
+// =================================
+
+function ascolta() {
+
+    if (!recognition) {
+        alert("Speech Recognition non supportato. Prova Chrome.");
+        return;
+    }
+
+    try {
+        recognition.start();
+    } catch(e) {
+        console.log(e);
+    }
+
+}
+
+function ferma() {
+
+    if (recognition) recognition.stop();
+
+    speechSynthesis.cancel();
+
+}
+
+function parlaUltima() {
+    if (ultimaRisposta) parla(ultimaRisposta);
+}
+
+// =================================
+// 10. AGGIUNTA FRASI
+// =================================
+
+function aggiungiFrase() {
+
+    const frase = document.getElementById("frase")
+        .value.trim();
+
+    const categoria = document.getElementById("categoria")
+        .value;
+
+    if (!frase) {
+        alert("Inserisci una frase!");
+        return;
+    }
+
+    dati.push([frase, categoria]);
+
+    document.getElementById("frase").value = "";
+
+    addestra();
+
+}
+
+// =================================
+// 11. LISTA FRASI
+// =================================
+
+function mostraLista() {
+
+    document.getElementById("lista").innerHTML =
+        dati.map(d =>
+            "<p>" +
+            d[0] + " → <b>" + d[1] + "</b>" +
+            "</p>"
+        ).join("");
+
+}
+
+// =================================
+// 12. GRAFICO PLOTLY
+// =================================
+
+function aggiornaGrafico() {
+
+    const valori = categorie.map(c => statistiche[c]);
+
+    Plotly.react("grafico", [{
+        x: categorie,
+        y: valori,
+        type: "bar",
+        marker: {
+            color: [
+                "#38bdf8",
+                "#4ade80",
+                "#f87171",
+                "#c084fc",
+                "#fbbf24"
+            ]
+        }
+    }], {
+        title: "Comandi riconosciuti",
+        paper_bgcolor: "#1e293b",
+        plot_bgcolor: "#1e293b",
+        font: { color: "white" },
+        yaxis: {
+            title: "Numero di riconoscimenti",
+            rangemode: "tozero"
+        },
+        margin: { t: 50, l: 45, r: 15, b: 45 }
+    }, {
+        responsive: true
+    });
+
+}
+
+// =================================
+// 13. AVVIO
+// =================================
+
+addestra();
+aggiornaGrafico();
+
+</script>
+
+</body>
+</html>

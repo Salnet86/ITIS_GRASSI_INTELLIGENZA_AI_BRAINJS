@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Brain.js Color AI</title>
+
+<script src="https://cdn.jsdelivr.net/npm/brain.js"></script>
+
+<style>
+body {
+    background: #15151f;
+    color: white;
+    font-family: Arial;
+    text-align: center;
+    padding: 30px;
+}
+
+h1 { color: #8b7cff; }
+
+#colorBox {
+    width: 120px;
+    height: 120px;
+    margin: 20px auto;
+    border-radius: 15px;
+    border: 3px solid white;
+}
+
+.playground {
+    position: relative;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    max-width: 700px;
+    height: 220px;
+    margin: 30px auto;
+    background: #252536;
+    border-radius: 15px;
+}
+
+.zone {
+    width: 30%;
+    height: 150px;
+    border: 2px dashed #666;
+    border-radius: 12px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-weight: bold;
+}
+
+#square {
+    width: 30px;
+    height: 30px;
+    background: white;
+    position: absolute;
+    top: 50%;
+    left: 16.66%;
+    transform: translate(-50%, -50%);
+    border-radius: 5px;
+    transition: left 0.7s ease;
+    box-shadow: 0 0 20px white;
+}
+
+button {
+    background: #7565ff;
+    border: none;
+    color: white;
+    padding: 15px 25px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 16px;
+    margin: 10px;
+}
+
+button:hover { background: #958aff; }
+
+#status {
+    color: #aaa;
+    margin: 20px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🧠 Brain.js Color AI</h1>
+<p>Una rete neurale che impara a riconoscere i colori!</p>
+
+<h3>Colore da riconoscere:</h3>
+<div id="colorBox"></div>
+
+<p id="rgb">RGB: ---</p>
+
+<div class="playground">
+
+    <div class="zone" style="color:#ff5555">
+        ROSSO
+    </div>
+
+    <div class="zone" style="color:#55ff88">
+        VERDE
+    </div>
+
+    <div class="zone" style="color:#5599ff">
+        BLU
+    </div>
+
+    <div id="square"></div>
+
+</div>
+
+<button onclick="generateColor()">
+    🎨 Genera colore
+</button>
+
+<p id="prediction">Previsione: ---</p>
+<p id="confidence">Confidenza: ---</p>
+<p id="status">Addestramento rete neurale...</p>
+
+<script>
+
+// Creiamo la rete neurale
+const net = new brain.NeuralNetwork({
+    hiddenLayers: [8, 8]
+});
+
+// Genera un numero casuale
+function random(min, max) {
+    return Math.random() * (max - min) + min;
+}
+
+// Crea esempi di addestramento
+const trainingData = [];
+
+const colors = ["rosso", "verde", "blu"];
+
+for (let color of colors) {
+
+    for (let i = 0; i < 500; i++) {
+
+        let rgb = {
+            r: random(0, 1),
+            g: random(0, 1),
+            b: random(0, 1)
+        };
+
+        // Il colore scelto deve avere
+        // il canale dominante
+        if (color === "rosso") {
+            rgb.r = random(0.55, 1);
+            rgb.g = random(0, rgb.r);
+            rgb.b = random(0, rgb.r);
+        }
+
+        if (color === "verde") {
+            rgb.g = random(0.55, 1);
+            rgb.r = random(0, rgb.g);
+            rgb.b = random(0, rgb.g);
+        }
+
+        if (color === "blu") {
+            rgb.b = random(0.55, 1);
+            rgb.r = random(0, rgb.b);
+            rgb.g = random(0, rgb.b);
+        }
+
+        let output = {
+            rosso: color === "rosso" ? 1 : 0,
+            verde: color === "verde" ? 1 : 0,
+            blu: color === "blu" ? 1 : 0
+        };
+
+        trainingData.push({
+            input: rgb,
+            output: output
+        });
+    }
+}
+
+// Addestramento
+net.train(trainingData, {
+    iterations: 1000,
+    errorThresh: 0.005,
+    log: false
+});
+
+document.getElementById("status").innerText =
+    "✅ Rete neurale addestrata!";
+
+// Genera un nuovo colore
+function generateColor() {
+
+    const r = Math.random();
+    const g = Math.random();
+    const b = Math.random();
+
+    const color = {
+        r: r,
+        g: g,
+        b: b
+    };
+
+    // Mostra il colore
+    const hex = "#" +
+        [r, g, b].map(v =>
+            Math.round(v * 255)
+                .toString(16)
+                .padStart(2, "0")
+        ).join("");
+
+    document.getElementById("colorBox").style.background = hex;
+
+    document.getElementById("rgb").innerText =
+        `RGB: ${Math.round(r*255)}, ${Math.round(g*255)}, ${Math.round(b*255)}`;
+
+    // La rete neurale fa la previsione
+    const result = net.run(color);
+
+    // Trova il risultato più alto
+    const prediction = Object.keys(result).reduce(
+        (a, b) => result[a] > result[b] ? a : b
+    );
+
+    const confidence = result[prediction] * 100;
+
+    document.getElementById("prediction").innerText =
+        "🧠 La rete riconosce: " + prediction.toUpperCase();
+
+    document.getElementById("confidence").innerText =
+        "Confidenza: " + confidence.toFixed(2) + "%";
+
+    // Sposta il quadratino
+    const positions = {
+        rosso: "16.66%",
+        verde: "50%",
+        blu: "83.33%"
+    };
+
+    document.getElementById("square").style.left =
+        positions[prediction];
+}
+
+</script>
+
+</body>
+</html>
+
