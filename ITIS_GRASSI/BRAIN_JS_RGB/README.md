@@ -104,3 +104,11 @@ Una modalità per testare l'accuratezza.
 Una rete neurale che impara direttamente dai colori scelti dall'utente.
 Riconoscimento dei colori tramite webcam.
 Progetto didattico realizzato con JavaScript e Brain.js.
+
+
+Questo progetto è stato ** restaurato** a partire da un lavoro sviluppato originariamente nel 2018. Per renderlo nuovamente eseguibile sui browser moderni, sono stati necessari alcuni interventi di adeguamento tecnico rispetto alla versione dell'epoca:
+
+Aggiornamento di Brain.js: Nel codice originale del 2018 il collegamento <script src="https://unpkg.com"></script> caricava la vecchia release 1.x (non più supportata e oggi sostituita automaticamente dalla 2.x su unpkg). La rete neurale (brain.NeuralNetwork) è stata verificata e adattata per girare stabilmente sull'attuale versione 2.x.
+
+
+
