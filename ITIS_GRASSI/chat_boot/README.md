@@ -176,3 +176,9 @@ Progetto didattico: MINERVA AI
 Ambito: Intelligenza Artificiale, Machine Learning e reti neurali
 Istituto: ITIS Grassi
 Periodo di riferimento: 2017–2018
+
+
+Questo progetto è stato ** restaurato** a partire da un lavoro sviluppato originariamente nel 2018. Per renderlo nuovamente eseguibile sui browser moderni, sono stati necessari alcuni interventi di adeguamento tecnico rispetto alla versione dell'epoca:
+
+Aggiornamento di Brain.js: Nel codice originale del 2018 il collegamento <script src="https://unpkg.com"></script> caricava la vecchia release 1.x (non più supportata e oggi sostituita automaticamente dalla 2.x su unpkg). La rete neurale (brain.NeuralNetwork) è stata verificata e adattata per girare stabilmente sull'attuale versione 2.x.
+
